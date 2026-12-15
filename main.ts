@@ -1,3 +1,4 @@
+import { sound } from "./audio";
 import * as G from "three";
 import { scene, shadow, trace, V } from "./world";
 import { height, normal } from "./park";
@@ -68,13 +69,14 @@ document.onvisibilitychange = () => {
   last = 0;
 };
 let trail = new V(),
+  motion = new Float32Array(360),
   dust = new Float32Array(360),
   cursor = 0;
 const geo = new G.BufferGeometry();
 geo.setAttribute("position", new G.BufferAttribute(dust, 3));
 const spray = new G.Points(
   geo,
-  new G.PointsMaterial({ size: 0.066, color: 0xffffff }),
+  new G.PointsMaterial({ size: 0.044, color: 0xffffff }),
 );
 scene.add(spray);
 spray.frustumCulled = false;
@@ -99,13 +101,16 @@ function frame(time: number) {
     }
     root.position.lerpVectors(old, r.p, acc / T.dt);
     root.quaternion.slerpQuaternions(rot, r.q, acc / T.dt);
-    pose(r);
-    for (let i = 1; i < dust.length; i += 3) dust[i] -= dt * 1.6;
+    pose(r, dt);
+    for (let i = 1; i < dust.length; i += 3) {
+      motion[i] -= dt * 9.81;
+      for (let j = i - 1; j <= i + 1; j++) dust[j] += motion[j] * dt;
+    }
     if (r.state === "snow" && trail.distanceTo(r.p) > 0.19) {
       trail.copy(r.p);
       for (let s of r.skis)
         if (s.load) {
-          trace(s.point, new V(0, 0, -1).applyQuaternion(r.q));
+          trace(s.point, s.sign);
           for (
             let j = 0;
             j <
@@ -117,6 +122,16 @@ function frame(time: number) {
             );
             j++
           ) {
+            motion.set(
+              [
+                s.sign * (0.45 + Math.random() * 2) + r.v.x * 0.22,
+                0.4 +
+                  Math.random() *
+                    Math.min(3, Math.abs(r.slip) * 6 + s.load * 0.035),
+                1 + Math.random(),
+              ],
+              cursor,
+            );
             dust.set(
               [
                 s.point.x + s.sign * Math.random() * 0.47,
@@ -131,30 +146,44 @@ function frame(time: number) {
     }
     geo.attributes.position.needsUpdate = true;
   }
+  sound(r, paused, dt);
   let p = root.position,
     d = -p.z,
     h = height(p.x, d);
   shadow.position.set(p.x, h + 0.035, p.z);
+  shadow.material.opacity = 0.32 * Math.max(0, 1 - (p.y - h - 0.9) * 0.29);
   shadow.quaternion.setFromUnitVectors(new V(0, 1, 0), normal(p.x, d));
   let dir = new V(r.v.x, 0, Math.min(-4, r.v.z))
     .normalize()
     .applyAxisAngle(new V(0, 1, 0), look);
-  let dest = p.clone().addScaledVector(dir, -4.6 - r.v.length() * 0.086);
-  dest.y += 2.25;
+  let dest = p.clone().addScaledVector(dir, -3.3 - r.v.length() * 0.071);
+  dest.y += 1.72 + 0.018 * r.v.length();
+  if (!paused) {
+    cam.fov +=
+      (54 + Math.min(11, r.v.length() * 0.43) - cam.fov) *
+      (1 - Math.exp(-dt * 4));
+    cam.updateProjectionMatrix();
+  }
   cam.position.lerp(dest, 1 - Math.exp(-dt * 8));
   cam.position.y = Math.max(
     cam.position.y,
     height(cam.position.x, -cam.position.z) + 1.3,
   );
+  for (let t of [0.3, 0.55, 0.8]) {
+    let sample = p.clone().lerp(cam.position, t);
+    cam.position.y +=
+      Math.max(0, height(sample.x, -sample.z) + 0.34 - sample.y) / t;
+  }
   cam.lookAt(
     p
       .clone()
-      .addScaledVector(dir, 3)
+      .addScaledVector(dir, 2)
       .add(new V(0, -0.32, 0)),
   );
   speed.textContent = String(Math.round(r.v.length() * 3.6));
   line.textContent = method + "  /  " + r.state.toUpperCase();
-  info.textContent = ["Low", "Medium", "High"][quality] + "　·　H  Controls";
+  info.textContent =
+    ["Low", "Medium", "High"][quality] + "　·　M  Sound　 H  Controls";
   msg.textContent =
     d > 480
       ? "Finish  /  1 to replay"

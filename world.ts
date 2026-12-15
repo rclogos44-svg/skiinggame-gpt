@@ -3,11 +3,50 @@ import { height, normal, rails, deck, jumps } from "./park";
 export const scene = new G.Scene(),
   V = G.Vector3;
 scene.background = new G.Color(0x95c6e7);
-scene.fog = new G.FogExp2(0xc7e0f4, 0.006);
+scene.fog = new G.FogExp2(0xc7e0f4, 0.0044);
 scene.add(new G.HemisphereLight(0xe4efff, 0x8798b8, 1.65));
 let sun = new G.DirectionalLight(0xffefd6, 2.15);
 sun.position.set(-70, 90, -35);
 scene.add(sun);
+const sky = new G.Mesh(
+  new G.SphereGeometry(400, 32, 24),
+  new G.ShaderMaterial({
+    side: G.BackSide,
+    depthWrite: false,
+    vertexShader:
+      "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `varying vec3 dir;void main(){
+ vec3 n=normalize(dir);
+ vec3 sky=mix(vec3(.72,.85,.99),vec3(.07,.32,.69),smoothstep(-.16,.63,n.y));
+ gl_FragColor=vec4(sky+.34*pow(max(0.,dot(n,normalize(vec3(-.68,.47,-.8)))),18.),1.);
+ #include <colorspace_fragment>
+ }`,
+  }),
+);
+sky.onBeforeRender = (_r, _s, c) => {
+  sky.position.copy(c.position);
+  sky.updateMatrixWorld();
+};
+sky.frustumCulled = false;
+scene.add(sky);
+let pixels = new Uint8Array(256 * 256 * 4);
+for (let i = 0; i < pixels.length; i += 4) {
+  let a = 233 + Math.random() * 22;
+  pixels.set([a, a, a, 255], i);
+}
+let grain = new G.DataTexture(pixels, 256, 256);
+grain.wrapS = grain.wrapT = G.RepeatWrapping;
+grain.repeat.set(19, 9);
+grain.generateMipmaps = true;
+grain.minFilter = G.LinearMipmapLinearFilter;
+grain.magFilter = G.LinearFilter;
+grain.needsUpdate = true;
+let snowMat = new G.MeshStandardMaterial({
+  vertexColors: true,
+  map: grain,
+  roughness: 0.94,
+});
+
 const box = new G.BoxGeometry(),
   ball = new G.SphereGeometry(0.5, 12, 9);
 export function part(
@@ -39,9 +78,9 @@ for (let start = -40; start < 540; start += 40) {
     pos.setY(i, height(x, d));
     let shade =
       1 -
-      0.12 * Math.sin(x * 0.23 + d * 0.064) ** 6 -
+      0.063 * Math.sin(x * 0.23 + d * 0.064) ** 6 -
       0.13 * Math.max(0, (Math.abs(x) - 20) / 20);
-    let col = new G.Color(0xddeeff).multiplyScalar(shade);
+    let col = new G.Color(0xeaf4ff).multiplyScalar(shade);
     for (let [a, b, l] of jumps)
       if (
         (Math.abs(d - b) < 0.24 && Math.abs(x - a) < 4) ||
@@ -52,19 +91,34 @@ for (let start = -40; start < 540; start += 40) {
   }
   geo.setAttribute("color", new G.Float32BufferAttribute(c, 3));
   geo.computeVertexNormals();
-  scene.add(
-    new G.Mesh(
-      geo,
-      new G.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
-    ),
-  );
+  scene.add(new G.Mesh(geo, snowMat));
 }
 let seed = 224;
 function rand() {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 }
-const cone = new G.ConeGeometry(1, 1, 8);
+function ridge(n: number, tree: boolean) {
+  let geo = new G.ConeGeometry(1, 1, n, tree ? 3 : 8, true),
+    p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let a = (i % (n + 1)) % n,
+      y = p.getY(i),
+      scale =
+        1 +
+        0.14 * Math.sin(72 * a + Math.floor(i / (n + 1))) +
+        (tree ? 0.14 * Math.cos(54 * y) : 0.17 * Math.cos(a * 3));
+    p.setXYZ(
+      i,
+      p.getX(i) * scale + (tree ? 0 : 0.18 * y),
+      y + (tree ? 0.05 : 0.1) * Math.sin(a * 16) * (1 - 2 * y),
+      p.getZ(i) * scale,
+    );
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const cone = ridge(10, true);
 function batch(geo: G.BufferGeometry, color: number, items: number[][]) {
   let m = new G.InstancedMesh(
     geo,
@@ -82,7 +136,7 @@ let leaves: number[][] = [],
   stone: number[][] = [],
   peaks: number[][] = [],
   shade: number[][] = [];
-for (let i = 0; i < 750; i++) {
+for (let i = 0; i < 490; i++) {
   let x = (i % 2 ? 1 : -1) * (30 + rand() * 13),
     d = rand() * 570 - 30,
     y = height(x, d),
@@ -120,7 +174,7 @@ for (let i = 0; i < 100; i++) {
 batch(cone, 0x214455, leaves);
 batch(cone, 0xdcefff, snow);
 batch(new G.DodecahedronGeometry(), 0x586678, stone);
-batch(cone, 0xacc7e1, peaks);
+batch(ridge(24, false), 0xaac3df, peaks);
 batch(ball, 0x96aece, shade);
 for (let r of rails) {
   let [x, d, len, s, w] = r;
@@ -136,7 +190,8 @@ for (let r of rails) {
       len * Math.hypot(1, s),
     );
     m.rotation.x = -Math.atan(s);
-    m.material.metalness = 0.42;
+    m.material.metalness = 0.36;
+    m.material.roughness = 0.27;
   }
   for (let j = 1; j < len; j += 3) {
     let y = deck(r, d + j),
@@ -161,11 +216,20 @@ let tracks = batch(
     Array.from({ length: 900 }, () => [0, 0, 0, 0, 0, 0]),
   ),
   cursor = 0;
-export function trace(p: G.Vector3, f: G.Vector3) {
-  let m = new G.Object3D();
-  m.position.set(p.x, height(p.x, -p.z) + 0.025, p.z);
-  m.quaternion.setFromUnitVectors(new V(0, 0, -1), f);
-  m.scale.set(0.09, 0.025, 0.42);
+const previous = new Map<number, G.Vector3>(),
+  stamp = new G.Object3D();
+export function trace(p: G.Vector3, sign: number) {
+  const next = new V(p.x, height(p.x, -p.z) + 0.013, p.z),
+    last = previous.get(sign);
+  previous.set(sign, next);
+  if (!last || next.distanceTo(last) > 2.3) return;
+  const m = stamp;
+  m.position.lerpVectors(last, next, 0.5);
+  m.quaternion.setFromUnitVectors(
+    new V(0, 0, -1),
+    last.clone().sub(next).normalize(),
+  );
+  m.scale.set(0.078, 0.009, last.distanceTo(next) + 0.028);
   m.updateMatrix();
   tracks.setMatrixAt(cursor++ % 900, m.matrix);
   tracks.instanceMatrix.needsUpdate = true;

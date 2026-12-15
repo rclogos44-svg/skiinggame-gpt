@@ -43,8 +43,8 @@ export function height(x: number, d: number) {
         (t < 0
           ? (1 + t) ** 2
           : 1 -
-            fade(t / 0.32) -
-            0.45 * fade(t / 0.65) * (1 - fade((t - 0.65) / 1.35)));
+            fade(t / 0.48) -
+            0.33 * fade(t / 0.78) * (1 - fade((t - 0.78) / 1.22)));
   }
   for (let [a, b] of rails)
     if (b !== 224 && d < b)
