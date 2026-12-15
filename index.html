@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Sundrift · North Bowl</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font: 600 14px system-ui;
+      color: #fff;
+      background: #18334b;
+    }
+    canvas {
+      display: block;
+    }
+    header,
+    footer,
+    article,
+    aside,
+    pre {
+      position: absolute;
+    }
+    header {
+      left: 4%;
+      top: 5%;
+      font: bold italic 26px Arial;
+      letter-spacing: -1px;
+      text-shadow: 0 2px 14px #27486477;
+    }
+    b {
+      color: #ff612b;
+    }
+    small {
+      display: block;
+      font: 700 10px system-ui;
+      letter-spacing: 2px;
+      margin-top: 5px;
+    }
+    footer,
+    aside,
+    article,
+    pre {
+      background: #0d263ce8;
+      border-radius: 16px;
+      padding: 16px 22px;
+    }
+    footer {
+      bottom: 5%;
+      left: 4%;
+    }
+    strong {
+      font: italic 900 36px Arial;
+    }
+    aside {
+      right: 4%;
+      top: 5%;
+      font-size: 12px;
+    }
+    article {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(380px, 80vw);
+      line-height: 1.65;
+      max-height: 80vh;
+      overflow: auto;
+    }
+    h1 {
+      margin: 4px 0;
+      font-size: 26px;
+    }
+    button {
+      background: #ff602a;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 22px;
+      font: inherit;
+      cursor: pointer;
+    }
+    pre {
+      top: 14%;
+      left: 4%;
+    }
+    output {
+      position: absolute;
+      bottom: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 21px;
+      text-shadow: 0 1px 6px #14334e;
+      background: #13334dcc;
+      border-radius: 10px;
+      padding: 9px 15px;
+    }
+    output:empty {
+      display: none;
+    }
+  </style>
+  <header>
+    <b>///</b> SUNDRIFT<small>NORTH BOWL &nbsp; / &nbsp; 480 M</small>
+  </header>
+  <aside></aside>
+  <footer><strong>0</strong> km/h<small></small></footer>
+  <output></output>
+  <pre hidden></pre>
+  <article>
+    <small>01 &nbsp; / &nbsp; NORTH BOWL</small>
+    <h1>Choose your line</h1>
+    Left · Big air　 Center · Flow　 Right · Rails
+    <p>
+      WASD / left stick · Pressure & carve<br />S / stick back · Brake<br />Arrows
+      / right stick · Wind up & lean at takeoff<br />Space / trigger · Hold,
+      then release to pop<br />Q E / bumpers · Grab　 Shift / A · Tuck
+    </p>
+    <p>
+      1–6 · Spawn　 R / Y · Retry　 P / Start · Pause<br />H · Help　 G ·
+      Quality　 F · Telemetry
+    </p>
+    <button>Drop in　↗</button>　 Enter / Start
+  </article>
+  <script type="module" src="/main.ts"></script>
+</html>
